@@ -14,6 +14,8 @@
 #   --skip-mcp          don't build MCP-Reborn
 #   --force-mcp         rebuild MCP-Reborn even if a jar already exists
 #   --skip-weights      don't download STEVE-1/VPT/MineCLIP weights
+#   --clean             remove the conda env before installing (same as
+#                       --recreate-env)
 #   --recreate-env      delete and recreate the conda env first
 #   --smoke-test        after installing, load the model weights and boot a
 #                       headless Minecraft instance (a few minutes, no API calls)
@@ -35,7 +37,7 @@ DO_WEIGHTS=true
 RECREATE_ENV=false
 SMOKE_TEST=false
 
-usage() { sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'; exit 0; }
+usage() { sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'; exit 0; }
 
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -47,6 +49,7 @@ while [ $# -gt 0 ]; do
         --skip-mcp)     DO_MCP=false; shift ;;
         --force-mcp)    FORCE_MCP=true; shift ;;
         --skip-weights) DO_WEIGHTS=false; shift ;;
+        --clean)        RECREATE_ENV=true; shift ;;
         --recreate-env) RECREATE_ENV=true; shift ;;
         --smoke-test)   SMOKE_TEST=true; shift ;;
         -h|--help)      usage ;;
@@ -223,7 +226,7 @@ log_step "Step 4/9  Conda environment '${ENV_NAME}' (python ${PY_VERSION} + open
 env_exists() { conda env list | awk '{print $1}' | grep -qx "$1"; }
 
 if [ "$RECREATE_ENV" = true ] && env_exists "$ENV_NAME"; then
-    log_warning "--recreate-env: removing the existing '${ENV_NAME}' environment."
+    log_warning "--clean: removing the existing '${ENV_NAME}' environment."
     conda env remove -y -n "$ENV_NAME"
 fi
 
@@ -245,7 +248,7 @@ conda activate "$ENV_NAME"
 # outside 3.10, so this silently poisons the install. Check, don't assume.
 ACTUAL_PY="$(python -c 'import sys; print("%d.%d" % sys.version_info[:2])')"
 if [ "$ACTUAL_PY" != "$PY_VERSION" ]; then
-    fail "Environment '${ENV_NAME}' is on Python ${ACTUAL_PY}, not ${PY_VERSION}. Re-run with --recreate-env."
+    fail "Environment '${ENV_NAME}' is on Python ${ACTUAL_PY}, not ${PY_VERSION}. Re-run with --clean."
 fi
 log_success "Python ${ACTUAL_PY} at $(command -v python)"
 

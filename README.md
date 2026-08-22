@@ -17,86 +17,69 @@ Achieving human-like planning and control with multimodal observations in an ope
 ## Agent Playing Videos
 We list a series of videos showing **JARVIS-1** playing Minecraft. You can find the videos on our [Project Page](http://craftjarvis-jarvis1.github.io/).
 
-## Install Dependencies
+## Installation
 
-This project is intended for running on Linux only. Support for other platforms is not provided.
+This project is intended for running on Linux only (developed and tested on Ubuntu 24.04 LTS,
+x86_64). Support for other platforms is not provided.
 
-### Prepare the Environment
-
-We recommend using Anaconda to manage the environment. If you don't have Anaconda installed, you can download it from [here](https://www.anaconda.com/products/distribution).
-
-```bash
-conda create -n jarvis python=3.10
-conda activate jarvis 
-```
-
-Make sure you have JDK 8 installed. If you don't have it installed, you can install it using the following command:
+Everything — system packages, Miniconda, the `jarvis` conda env with Python 3.10 and OpenJDK 8,
+PyTorch, the Python dependencies, the MCP-Reborn 1.16.5 build, and all pre-trained weights
+(VPT, STEVE-1, MineCLIP) — is installed by a single script:
 
 ```bash
-conda install openjdk=8
+chmod +x install_jarvis.sh download_weights.sh run_evaluation.sh
+./install_jarvis.sh
 ```
 
-To check your JDK version, run the command `java -version`. You should see a message similar to the following (details may vary if you have installed a different JDK distribution):
+Re-running is safe: an existing conda env is reused, an already-built MCP-Reborn jar is kept, and
+weight downloads resume rather than restart. Use `--clean` to delete the `jarvis` conda env and
+build it from scratch instead. `./install_jarvis.sh --help` lists the flags — `--skip-apt`,
+`--skip-mcp`, `--skip-weights`, `--clean` (alias `--recreate-env`), `--cpu`/`--cuda`, and
+`--smoke-test`.
+
+See [SETUP_GUIDE.md](./SETUP_GUIDE.md) for what the installer does step by step, the version pins
+that matter, and troubleshooting.
+
+## Configuration
+
+JARVIS-1 uses an OpenAI-compatible chat model for planning and skill selection. Configuration
+lives in a `.env` file in the repository root; the installer copies [`.env.example`](./.env.example)
+to `.env` for you if one does not already exist:
 
 ```bash
-openjdk version "1.8.0_392"
-OpenJDK Runtime Environment (build 1.8.0_392-8u392-ga-1~20.04-b08)
-OpenJDK 64-Bit Server VM (build 25.392-b08, mixed mode)
+export OPENAI_BASE_URL="https://openrouter.ai/api/v1"   # any OpenAI-compatible provider
+export OPENAI_API_KEY="sk-your-actual-api-key-here"
+export TMPDIR="/tmp"
 ```
 
-Once you have installed the required dependencies, you can run the `prepare_mcp.py` script to build MCP-Reborn. Make sure you have a stable internet connection before you begin.
-```bash
-python prepare_mcp.py
-```
-
-Then you can install JARVIS-1 as a Python package.
-```bash
-pip install -e .
-```
-
-<!-- <aside>
-JARVIS-1 relies on gym==0.23.1, while mineclip and minedojo depend on a different version. If you encounter any errors related to gym versions during installation, you can safely ignore them.
-</aside> -->
-
-### Download Weights
-
-JARVIS-1 relies on the weights of STEVE-I. You can download the weights from the [script](https://github.com/Shalev-Lifshitz/STEVE-1/blob/main/download_weights.sh). 
-Then you need to set the weights path in the file `jarvis/steveI/path.py`.
-
-<!-- Some controller weights from GROOT have not been released yet. We will release them in the future. -->
-
-<!-- You also need to download our multimodal memory from the [huggingface link](https://huggingface.co/zhwang4ai/jarvis_memory). -->
+`./run_evaluation.sh` sources `.env` before starting the run, so you do not need to export
+anything by hand. The client is constructed at import time, so these variables must be set before
+the process starts.
 
 ## Usage
 
-You need to set the environment variable `TMPDIR` and `OPENAI_API_KEY` first.
-```bash
-export TMPDIR=/tmp
-export OPENAI_API_KEY="sk-******"
-```
-### Learning with dynamic memory (Coming Soon)
-
-Then you can run the following command to start the JARVIS-1 agent.
-```bash
-python open_jarvis.py --task iron_pickaxe --timeout 10
-```
-Finally, you can see the JARVIS-1 agent playing Minecraft in the poped window.
-You can also run the following command to start the JARVIS-1 agent in the headless mode.
-```bash
-xfvb-run -a python open_jarvis.py --task iron_pickaxe --timeout 10
-```
-
 ### Offline Evaluation with fixed memory
 
+Use the [`run_evaluation.sh`](./run_evaluation.sh) helper. It activates the `jarvis` conda env,
+sets `JAVA_HOME`/`TMPDIR`, sources `.env`, and picks a display — running under `xvfb-run`
+automatically when no `DISPLAY` is set, so the same command works on a desktop and on a headless
+server. Any arguments are passed straight through to `offline_evaluation.py`:
+
 ```bash
-python offline_evaluation.py
-or
-xvfb-run -a python offline_evaluation.py
+./run_evaluation.sh --task_name iron_pickaxe --time 10
 ```
+
+`--task_name` accepts any task configured in `jarvis/assets/memory.json` (e.g. `crafting_table`,
+`wooden_pickaxe`, `stone_pickaxe`, `furnace`, `torch`, `iron_pickaxe`); `--time` is the evaluation
+budget in minutes.
 
 <aside>
 Now we only release the `offline_evaluation` code, i.e., you can use it to evaluate the JARVIS-1 agent on the fixed memory. We will release the `online_evaluation` code soon, i.e., you can use it to evaluate the JARVIS-1 agent on the growing memory.
 </aside>
+
+### Learning with dynamic memory (Coming Soon)
+
+Self-improving JARVIS-1 with a growing memory (`learning.py`) is not released yet.
 
 ## Differences from the Original JARVIS-1
 

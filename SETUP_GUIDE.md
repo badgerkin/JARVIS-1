@@ -28,8 +28,11 @@ chmod +x install_jarvis.sh download_weights.sh run_evaluation.sh
 
 Re-running is safe: an existing conda env is reused, an already-built MCP-Reborn
 jar is kept (rebuilding it means `rm -rf`-ing the working one), and weight
-downloads resume rather than restart. `./install_jarvis.sh --help` lists the
-flags — `--skip-apt`, `--skip-mcp`, `--skip-weights`, `--recreate-env`,
+downloads resume rather than restart. Pass `--clean` to remove the `jarvis`
+conda env first and rebuild it from scratch — useful when the env is wedged or
+on the wrong Python version; it does not touch the MCP-Reborn build or the
+downloaded weights. `./install_jarvis.sh --help` lists the flags — `--skip-apt`,
+`--skip-mcp`, `--skip-weights`, `--clean` (alias `--recreate-env`),
 `--cpu`/`--cuda`, and `--smoke-test`.
 
 ### What `install_jarvis.sh` does automatically:
