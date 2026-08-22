@@ -1,7 +1,8 @@
 from jarvis.utils import write_video
 
+import os
 from openai import OpenAI
-client = OpenAI()
+client = OpenAI(api_key=os.environ.get("OPENAI_API_KEY", "EMPTY"))
 
 import json
 from jarvis.assets import TASKS_FILE, TAG_ITEMS_FILE, SPAWN_FILE, SKILL_FILE

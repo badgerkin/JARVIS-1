@@ -17,13 +17,16 @@ from jarvis.steveI.path import VPT_MODEL_PATH, VPT_WEIGHT_PATH, PRIOR_WEIGHT_PAT
 
 class SteveIText(MarkBase):
     
-    def __init__(self, env, cond_scale: float = 6.0,  device: Union[str, torch.device] = "cuda", **unused_kwargs):
+    def __init__(self, env, cond_scale: float = 6.0, device: Optional[Union[str, torch.device]] = None, **unused_kwargs):
         self.env = env
         self.cond_scale = cond_scale
         mineclip_config = MINECLIP_CONFIG
         mineclip_config['ckpt']['path'] = str(MINECLIP_WEIGHT_PATH)
 
-        self.device = device
+        if device is None:
+            self.device = "cuda" if torch.cuda.is_available() else "cpu"
+        else:
+            self.device = device
         self.mineclip = load_mineclip.load(mineclip_config, device=self.device)
         prior_info = PRIOR_INFO
         prior_info['model_path'] = str(PRIOR_WEIGHT_PATH)

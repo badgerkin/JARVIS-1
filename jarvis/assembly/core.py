@@ -1,6 +1,7 @@
 from jarvis.assembly.base import client
 from jarvis.assembly.base import skills
-import random 
+import random
+import re
 
 def translate_task(task):
     return f"Obtain {task}"
@@ -32,15 +33,17 @@ def translate_height(info):
     return f"Now I locate in height of {int(info['player_pos']['y'])}."
 
 def parse_action_index(text):
-    # Split the text into lines
-    lines = text.split('\n')
-    # Loop through each line to find the line starting with "Action:"
-    for line in lines:
-        if line.startswith("Action:"):
-            # Extract the number following "Action:"
-            action_index = line.split("Action:")[1].strip()
-            return int(action_index)
-    # Return None if "Action:" is not found
+    # The model may return no content at all (empty completion, reasoning-only
+    # response, or a truncated one), so treat anything falsy as "no answer".
+    if not text:
+        return None
+    # Find "Action:" anywhere in the text and take the first integer after it.
+    # Tolerates leading whitespace, markdown emphasis and trailing punctuation,
+    # which non-GPT models emit freely.
+    match = re.search(r"Action:\s*\**\s*(\d+)", text)
+    if match:
+        return int(match.group(1))
+    # Return None if no action number is found
     return None
 
 def get_skill(task, info):
@@ -59,7 +62,7 @@ def get_skill(task, info):
     print("query: ", query)
     
     response = client.chat.completions.create(
-        model="gpt-3.5-turbo",
+        model="inclusionai/ling-3.0-flash",
         messages=[
             {
                 "role": "system",
@@ -95,19 +98,28 @@ def get_skill(task, info):
             }
         ],
         temperature=1,
-        max_tokens=256,
+        max_tokens=1024,
         top_p=1,
         frequency_penalty=0,
         presence_penalty=0
     )
-    print(response.choices[0].message.content)
-    action_index = parse_action_index(response.choices[0].message.content)
-    if not action_index:
+    message = response.choices[0].message
+    # Reasoning models can leave `content` empty and put everything in
+    # `reasoning`; fall back to it before giving up on the response.
+    content = message.content or getattr(message, "reasoning", None)
+    print(content)
+    action_index = parse_action_index(content)
+    if not action_index or not 1 <= action_index <= len(skills[task]):
+        print(
+            f"[get_skill] no usable action for task '{task}' "
+            f"(finish_reason={response.choices[0].finish_reason}, "
+            f"action_index={action_index}), choosing a skill at random"
+        )
         return random.choice(skills[task])
     return skills[task][action_index-1]
 
 class JARVIS:
-    def __init__(self, model = 'gpt-3.5-turbo'):
+    def __init__(self, model = 'inclusionai/ling-3.0-flash'):
         self.model = model
 
     # TODO: add online generating plans function 

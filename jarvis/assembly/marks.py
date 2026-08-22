@@ -55,7 +55,7 @@ class MarkI(MarkBase):
         self.env = env
         self.kwargs = kwargs
         self.REC_FRAMES = False
-        self.mark_policy = SteveI(env=self.env)
+        self.mark_policy = SteveI(env=self.env, **kwargs)
         self.mark_policy.reset()
         self.mark_shell = MarkCrafter(env=self.env)
 

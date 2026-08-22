@@ -3,6 +3,8 @@ Transformer aggregator in temporal dimension.
 https://github.com/lucidrains/x-transformers
 pip install x_transformers==0.27.1
 """
+import torch.nn as nn
+from x_transformers import *
 from x_transformers.x_transformers import *
 
 

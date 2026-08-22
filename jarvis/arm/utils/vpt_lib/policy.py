@@ -22,8 +22,9 @@ from efficientnet_pytorch import EfficientNet
 
 from torch import _dynamo
 # enable debug prints
-torch._dynamo.config.log_level=logging.INFO
-torch._dynamo.config.verbose=True
+if hasattr(torch._dynamo.config, "log_level"):
+    torch._dynamo.config.log_level = logging.INFO
+torch._dynamo.config.verbose = True
 
 from jarvis.arm.utils.vpt_lib.action_head import make_action_head
 from jarvis.arm.utils.vpt_lib.action_mapping import CameraHierarchicalMapping

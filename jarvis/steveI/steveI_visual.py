@@ -97,7 +97,7 @@ def get_visual_embed(video_path, mineclip):
 
 class SteveIVisual(MarkBase):
     
-    def __init__(self, env, cond_scale: float = 7.0, device: Union[str, torch.device] = "cuda", **kwargs):
+    def __init__(self, env, cond_scale: float = 7.0, device: Optional[Union[str, torch.device]] = None, **kwargs):
         self.env = env
         self.kwargs = kwargs
 
@@ -105,7 +105,10 @@ class SteveIVisual(MarkBase):
         mineclip_config = MINECLIP_CONFIG
         mineclip_config['ckpt']['path'] = MINECLIP_WEIGHT_PATH
 
-        self.device = device
+        if device is None:
+            self.device = "cuda" if torch.cuda.is_available() else "cpu"
+        else:
+            self.device = device
         self.mineclip = load_mineclip.load(mineclip_config, device=self.device)
         self.agent = make_agent(VPT_MODEL_PATH, VPT_WEIGHT_PATH, cond_scale=self.cond_scale, device=self.device)
         self.agent.reset(cond_scale=self.cond_scale)
